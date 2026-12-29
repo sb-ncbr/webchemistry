@@ -46,7 +46,7 @@
         /// <summary>
         /// PDB chain identifier [string]
         /// </summary>
-        public string ChainIdentifier { get; protected set; }
+        public string ChainIdentifier { get; protected internal set; }
 
         /// <summary>
         /// PDB alternate location identifier [char]

@@ -258,11 +258,16 @@
         {
             public readonly PdbAtom Atom;
             public readonly string ModelNumber;
+            /// <summary>
+            /// Null if the author chain is known.
+            /// </summary>
+            public readonly string LabelChain;
 
-            public AtomSiteElement(PdbAtom atom, string modelNum)
+            public AtomSiteElement(PdbAtom atom, string modelNum, string labelChain)
             {
                 this.Atom = atom;
                 this.ModelNumber = modelNum;
+                this.LabelChain = labelChain;
             }
         }
 
@@ -313,12 +318,21 @@
 
             public readonly FieldElementInfo AltLoc = new FieldElementInfo("_atom_site.label_alt_id", "");
 
-            public readonly FieldElementInfo EntityId = new FieldElementInfo("_atom_site.label_entity_id");
+            public readonly FieldElementInfo EntityId = new FieldElementInfo("_atom_site.label_entity_id", isRequired: false);
 
             public readonly FieldElementInfo ResidueName = new FieldElementInfo(Tag("_atom_site.{scheme}_comp_id"));
             public readonly FieldElementInfo ResidueSeqNumber = new FieldElementInfo(Tag("_atom_site.{scheme}_seq_id"));
             public readonly FieldElementInfo ChainIdentifier = new FieldElementInfo(Tag("_atom_site.{scheme}_asym_id"), defaultValue: "");
+            // A column can only be read by one field, and ChainIdentifier reads this one if UseAuthTags is off
+            public readonly FieldElementInfo LabelChainIdentifier = new FieldElementInfo(UseAuthTags ? "_atom_site.label_asym_id" : "", defaultValue: "");
             public readonly FieldElementInfo InsertionCode = new FieldElementInfo("_atom_site.pdbx_PDB_ins_code", " ");
+
+            /// <summary>
+            /// Whether atoms without an author chain get the label_ one, as residues of different chains would become one otherwise.
+            /// Set in files that could not be read before: those that lack a required auth_ column or an entity.
+            /// All others keep the chains they always had.
+            /// </summary>
+            public bool ReplaceUnknownChains;
 
             public readonly FieldElementInfo Occupancy = new FieldElementInfo("_atom_site.occupancy", 1.0);
             public readonly FieldElementInfo TemperatureFactor = new FieldElementInfo("_atom_site.B_iso_or_equiv", 0.0);
@@ -335,7 +349,12 @@
                 string residueName = ResidueName.GetStringValue();
                 int residueSequenceNumber = ResidueSeqNumber.GetIntValue();
                 
+                int? entityId = EntityId.GetNullableIntValue();
+                if (entityId == null) ReplaceUnknownChains = true;
+
                 string chainIdentifier = ChainIdentifier.GetStringValue();
+                string labelChain = ChainIdentifier.GetNullableStringValue() == null ? LabelChainIdentifier.GetNullableStringValue() ?? "" : null;
+                if (ReplaceUnknownChains && labelChain != null) chainIdentifier = labelChain;
                 if (string.IsNullOrWhiteSpace(chainIdentifier)) chainIdentifier = "";
 
                 string insCode = InsertionCode.GetStringValue();
@@ -346,7 +365,7 @@
                     elementSymbol: Core.ElementSymbol.Create(ElementSymbol.GetStringValue()),
                     residueName: residueName,
                     serialNumber: serialNumber,
-                    entityId: EntityId.GetIntValue(),
+                    entityId: entityId ?? 1, // as in PDB files
                     residueSequenceNumber: residueSequenceNumber,
                     chainIdentifier: chainIdentifier,
                     alternateLocationIdentifier: alternateLocationIdent,
@@ -357,7 +376,7 @@
                     temperatureFactor: TemperatureFactor.GetDoubleValue(),
                     position: new Vector3D(PositionX.GetDoubleValue(), PositionY.GetDoubleValue(), PositionZ.GetDoubleValue()));
 
-                return new AtomSiteElement(atom, ModelNumber.GetStringValue());
+                return new AtomSiteElement(atom, ModelNumber.GetStringValue(), labelChain);
             }
         }
 
