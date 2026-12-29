@@ -281,9 +281,30 @@
             };
         }
 
+        /// <summary>
+        /// The auth_ columns are optional in mmCIF: AlphaFold Server and PyMOL leave some out. Their label_ columns are
+        /// then read instead, each on its own (ligands have no label_seq_id). All other files are read as they always were.
+        /// </summary>
+        /// <returns>Whether a required column was missing. The chain is not one, see AtomSiteFields.</returns>
+        bool ReplaceMissingAuthColumns()
+        {
+            if (!UseAuthTags) return false;
+
+            var missing = new[] { "atom_id", "comp_id", "seq_id" }.Where(c => !LoopRecordMap.ContainsKey("_atom_site.auth_" + c)).ToArray();
+            foreach (var column in missing)
+            {
+                int index;
+                if (LoopRecordMap.TryGetValue("_atom_site.label_" + column, out index)) LoopRecordMap["_atom_site.auth_" + column] = index;
+            }
+            return missing.Length > 0;
+        }
+
         void ReadAtomSites()
         {
+            var replaced = ReplaceMissingAuthColumns();
             var fields = FieldsBase.CreateLoop<AtomSiteFields>(this);
+            fields.ReplaceUnknownChains = replaced;
+            var unknownChains = new List<AtomSiteElement>();
             var modelNumbers = new HashSet<string>(StringComparer.Ordinal);
 
             // Start at the first value line
@@ -300,6 +321,14 @@
                     break;
 
                 var site = fields.GetElement();
+
+                // The first atom without an entity can come after others without a chain
+                if (fields.ReplaceUnknownChains && unknownChains.Count > 0)
+                {
+                    foreach (var s in unknownChains) s.Atom.ChainIdentifier = s.LabelChain;
+                    unknownChains.Clear();
+                }
+
                 var wasNew = modelNumbers.Add(site.ModelNumber);
 
                 // Warn exactly once when we first see a second model
@@ -312,7 +341,11 @@
 
                 if (modelNumbers.Count == 1)
                 {
-                    if (HandleDuplicates(site.Atom)) Atoms.Add(site.Atom);
+                    if (HandleDuplicates(site.Atom))
+                    {
+                        Atoms.Add(site.Atom);
+                        if (!fields.ReplaceUnknownChains && site.LabelChain != null) unknownChains.Add(site);
+                    }
                 }
 
                 if (!NextLine()) return;

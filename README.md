@@ -27,6 +27,12 @@ dotnet publish AppsAndServices/Tunnels/WebChemistry.Tunnels.Server/WebChemistry.
 dotnet publish AppsAndServices/Queries/Service/WebChemistry.Queries.Service/WebChemistry.Queries.Service.csproj -c Release -o out/patternquery
 ```
 
+To run the tests:
+
+```
+dotnet test Framework/Net/WebChemistry.Framework.Core.Tests
+```
+
 ## Running
 
 MOLE 2.5 reads its input and parameters from an XML file, see `mole2 --help`. To run the included example:
