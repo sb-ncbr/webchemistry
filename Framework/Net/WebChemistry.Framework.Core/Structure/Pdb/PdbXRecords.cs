@@ -288,8 +288,6 @@
         /// <returns>Whether a required column was missing. The chain is not one, see AtomSiteFields.</returns>
         bool ReplaceMissingAuthColumns()
         {
-            if (!UseAuthTags) return false;
-
             var missing = new[] { "atom_id", "comp_id", "seq_id" }.Where(c => !LoopRecordMap.ContainsKey("_atom_site.auth_" + c)).ToArray();
             foreach (var column in missing)
             {
