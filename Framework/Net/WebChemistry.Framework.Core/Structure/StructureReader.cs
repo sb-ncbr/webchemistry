@@ -87,12 +87,6 @@
         public string Id { get; set; }
 
         /// <summary>
-        /// Use auth records (true) or label records (false) in PdbX
-        /// </summary>
-        public bool UseAuth { get; set; }
-
-
-        /// <summary>
         /// Loads only the first model. Default is true.
         /// </summary>
         public bool LoadFirstModelOnly { get; set; }
@@ -109,7 +103,6 @@
         {
             LoadFirstModelOnly = true;
             Type = StructureType.Pdb;
-            UseAuth = true;
         }
     }
 
