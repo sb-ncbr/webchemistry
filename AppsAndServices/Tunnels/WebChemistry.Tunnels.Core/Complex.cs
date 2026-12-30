@@ -10,7 +10,7 @@
     /// </summary>
     public partial class Complex
     {
-        public static readonly AppVersion Version = new AppVersion(2, 5, 26, 11, 24);
+        public static readonly AppVersion Version = new AppVersion(2, 5, 26, 12, 30);
 
         /// <summary>
         /// Gets the structure this complex is computed from.
